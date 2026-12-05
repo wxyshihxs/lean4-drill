@@ -1,0 +1,258 @@
+"""Core Lean 4 drills, tactic cheat-sheet, and Unicode input table."""
+
+UNICODE_SHORTCUTS = [
+    (r"\to", "→", "Function arrow / implication"),
+    (r"\->", "→", "Function arrow / implication"),
+    (r"\iff", "↔", "Logical equivalence (if and only if)"),
+    (r"\forall", "∀", "Universal quantifier"),
+    (r"\exists", "∃", "Existential quantifier"),
+    (r"\and", "∧", "Logical conjunction (And)"),
+    (r"\or", "∨", "Logical disjunction (Or)"),
+    (r"\not", "¬", "Logical negation (Not)"),
+    (r"\ne", "≠", "Not equal"),
+    (r"\le", "≤", "Less than or equal"),
+    (r"\ge", "≥", "Greater than or equal"),
+    (r"\in", "∈", "Set membership"),
+    (r"\notin", "∉", "Not in set"),
+    (r"\subset", "⊂", "Proper subset"),
+    (r"\subseteq", "⊆", "Subset or equal"),
+    (r"\cup", "∪", "Set union"),
+    (r"\cap", "∩", "Set intersection"),
+    (r"\empty", "∅", "Empty set"),
+    (r"\.", "·", "Focus current goal (bullet)"),
+    (r"\<", "⟨", "Left anonymous constructor bracket"),
+    (r"\>", "⟩", "Right anonymous constructor bracket"),
+    (r"\N", "ℕ", "Natural numbers"),
+    (r"\Z", "ℤ", "Integers"),
+    (r"\Q", "ℚ", "Rational numbers"),
+    (r"\R", "ℝ", "Real numbers"),
+    (r"\C", "ℂ", "Complex numbers"),
+    (r"\alpha", "α", "Greek alpha"),
+    (r"\beta", "β", "Greek beta"),
+    (r"\gamma", "γ", "Greek gamma"),
+    (r"\lambda", "λ", "Lambda abstraction"),
+    (r"\times", "×", "Product type / Cartesian product"),
+    (r"\vdash", "⊢", "Turnstile (goal marker)"),
+]
+
+TACTICS = {
+    "rfl": {
+        "summary": "Closes goals of the form `a = a` (up to definitional equality).",
+        "before": "n : Nat\n⊢ n + 0 = n",
+        "after": "Goals accomplished!",
+        "example": "example (n : Nat) : n + 0 = n := by\n  rfl",
+    },
+    "exact": {
+        "summary": "Closes the goal when you already have a term of the exact target type.",
+        "before": "h : P\n⊢ P",
+        "after": "Goals accomplished!",
+        "example": "example (P : Prop) (h : P) : P := by\n  exact h",
+    },
+    "intro": {
+        "summary": "Introduces hypotheses for implications (`P → Q`) or universally quantified variables (`∀ x, ...`).",
+        "before": "⊢ P → P",
+        "after": "h : P\n⊢ P",
+        "example": "example (P : Prop) : P → P := by\n  intro h\n  exact h",
+    },
+    "rw": {
+        "summary": "Rewrites the goal (or a hypothesis with `at h`) using an equality or `↔` lemma. Use `←h` for reverse direction.",
+        "before": "hab : a = b\nhbc : b = c\n⊢ a = c",
+        "after": "hab : a = b\nhbc : b = c\n⊢ b = c",
+        "example": "example (a b c : Nat) (hab : a = b) (hbc : b = c) : a = c := by\n  rw [hab]\n  exact hbc",
+    },
+    "apply": {
+        "summary": "Applies a function or implication backwards, replacing the goal with its premises.",
+        "before": "f : P → Q\nhp : P\n⊢ Q",
+        "after": "f : P → Q\nhp : P\n⊢ P",
+        "example": "example (P Q : Prop) (f : P → Q) (hp : P) : Q := by\n  apply f\n  exact hp",
+    },
+    "constructor": {
+        "summary": "Splits an `And` (`P ∧ Q`) or `Iff` (`P ↔ Q`) goal into two subgoals.",
+        "before": "hp : P\nhq : Q\n⊢ P ∧ Q",
+        "after": "case left: ⊢ P\ncase right: ⊢ Q",
+        "example": "example (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\n  constructor\n  · exact hp\n  · exact hq",
+    },
+    "cases": {
+        "summary": "Performs case analysis on an inductive hypothesis (e.g., `P ∨ Q`, `P ∧ Q`, `Nat`, `Option`).",
+        "before": "h : P ∨ Q\n⊢ Q ∨ P",
+        "after": "case inl (hp : P): ⊢ Q ∨ P\ncase inr (hq : Q): ⊢ Q ∨ P",
+        "example": "example (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by\n  cases h with\n  | inl hp => exact Or.inr hp\n  | inr hq => exact Or.inl hq",
+    },
+    "induction": {
+        "summary": "Proves a statement by structural induction (e.g., `Nat` zero/succ or `List` nil/cons).",
+        "before": "n : Nat\n⊢ 0 + n = n",
+        "after": "case zero: ⊢ 0 + 0 = 0\ncase succ (k ih): ⊢ 0 + (k + 1) = k + 1",
+        "example": "example (n : Nat) : 0 + n = n := by\n  induction n with\n  | zero => rfl\n  | succ k ih => simp [Nat.add_succ, ih]",
+    },
+    "simp": {
+        "summary": "Simplifies the goal using built-in `@[simp]` lemmas and any extra lemmas you pass in `[...]`.",
+        "before": "xs : List α\n⊢ xs.reverse.reverse = xs",
+        "after": "Goals accomplished!",
+        "example": "example (xs : List Nat) : xs.reverse.reverse = xs := by\n  simp",
+    },
+    "refine": {
+        "summary": "Like `exact`, but allows `?_` placeholders that become new subgoals.",
+        "before": "hp : P\nhq : Q\n⊢ P ∧ Q",
+        "after": "⊢ Q (after `refine ⟨hp, ?_⟩`)",
+        "example": "example (P Q : Prop) (hp : P) (hq : Q) : P ∧ Q := by\n  refine ⟨hp, ?_⟩\n  exact hq",
+    },
+    "have": {
+        "summary": "Introduces an intermediate proved fact `have h : T := ...` into the local context.",
+        "before": "f : P → Q\ng : Q → R\nhp : P\n⊢ R",
+        "after": "hq : Q\n⊢ R",
+        "example": "example (P Q R : Prop) (f : P → Q) (g : Q → R) (hp : P) : R := by\n  have hq : Q := f hp\n  exact g hq",
+    },
+    "left": {
+        "summary": "Selects the left branch of a disjunction goal `P ∨ Q`.",
+        "before": "hp : P\n⊢ P ∨ Q",
+        "after": "hp : P\n⊢ P",
+        "example": "example (P Q : Prop) (hp : P) : P ∨ Q := by\n  left\n  exact hp",
+    },
+    "right": {
+        "summary": "Selects the right branch of a disjunction goal `P ∨ Q`.",
+        "before": "hq : Q\n⊢ P ∨ Q",
+        "after": "hq : Q\n⊢ Q",
+        "example": "example (P Q : Prop) (hq : Q) : P ∨ Q := by\n  right\n  exact hq",
+    },
+    "exists": {
+        "summary": "Supplies a witness `w` for an existential goal `∃ x, P x`.",
+        "before": "⊢ ∃ n : Nat, n = 0",
+        "after": "⊢ 0 = 0",
+        "example": "example : ∃ n : Nat, n = 0 := by\n  exact ⟨0, rfl⟩",
+    },
+}
+
+DRILLS = [
+    {
+        "id": "equality-rewrite",
+        "title": "Transitivity of Equality",
+        "statement": "theorem equality_rewrite (a b c : Nat) (hab : a = b) (hbc : b = c) : a = c",
+        "playground_url": "https://leanproofs.com/playground?proof=equality-rewrite",
+        "steps": [
+            {
+                "goal": "a b c : Nat\nhab : a = b\nhbc : b = c\n⊢ a = c",
+                "accepted": ["rw [hab]", "rw[hab]", "rewrite [hab]", "exact hab.trans hbc"],
+                "hint": "Rewrite `a` into `b` using `rw [hab]` (or close in one shot with `exact hab.trans hbc`).",
+                "one_shot": ["exact hab.trans hbc"],
+            },
+            {
+                "goal": "a b c : Nat\nhab : a = b\nhbc : b = c\n⊢ b = c",
+                "accepted": ["exact hbc", "assumption", "rw [hbc]"],
+                "hint": "The goal now matches hypothesis `hbc` directly—use `exact hbc`.",
+                "one_shot": [],
+            },
+        ],
+    },
+    {
+        "id": "implication-id",
+        "title": "Identity Implication",
+        "statement": "theorem imp_self (P : Prop) : P → P",
+        "playground_url": "https://leanproofs.com/playground?lesson=first-proof",
+        "steps": [
+            {
+                "goal": "P : Prop\n⊢ P → P",
+                "accepted": ["intro h", "intro hp", "intro p", "exact id"],
+                "hint": "Introduce the premise with `intro h`.",
+                "one_shot": ["exact id"],
+            },
+            {
+                "goal": "P : Prop\nh : P\n⊢ P",
+                "accepted": ["exact h", "exact hp", "exact p", "assumption"],
+                "hint": "Close the goal with `exact h` (or `assumption`).",
+                "one_shot": [],
+            },
+        ],
+    },
+    {
+        "id": "and-comm",
+        "title": "Commutativity of Conjunction",
+        "statement": "theorem and_comm (P Q : Prop) (h : P ∧ Q) : Q ∧ P",
+        "playground_url": "https://leanproofs.com/playground?proof=and-commutativity",
+        "steps": [
+            {
+                "goal": "P Q : Prop\nh : P ∧ Q\n⊢ Q ∧ P",
+                "accepted": ["constructor", "exact ⟨h.2, h.1⟩", "exact And.intro h.2 h.1", "exact ⟨h.right, h.left⟩"],
+                "hint": "Split the conjunction goal using `constructor` (or close directly with `exact ⟨h.2, h.1⟩`).",
+                "one_shot": ["exact ⟨h.2, h.1⟩", "exact And.intro h.2 h.1", "exact ⟨h.right, h.left⟩"],
+            },
+            {
+                "goal": "case left\nP Q : Prop\nh : P ∧ Q\n⊢ Q",
+                "accepted": ["exact h.2", "exact h.right"],
+                "hint": "Extract the second component of `h` with `exact h.2` (or `exact h.right`).",
+                "one_shot": [],
+            },
+            {
+                "goal": "case right\nP Q : Prop\nh : P ∧ Q\n⊢ P",
+                "accepted": ["exact h.1", "exact h.left"],
+                "hint": "Extract the first component of `h` with `exact h.1` (or `exact h.left`).",
+                "one_shot": [],
+            },
+        ],
+    },
+    {
+        "id": "or-intro-right",
+        "title": "Disjunction Right Introduction",
+        "statement": "theorem or_right (P Q : Prop) (hq : Q) : P ∨ Q",
+        "playground_url": "https://leanproofs.com/playground?proof=or-commutativity",
+        "steps": [
+            {
+                "goal": "P Q : Prop\nhq : Q\n⊢ P ∨ Q",
+                "accepted": ["right", "exact Or.inr hq"],
+                "hint": "Choose the right side of the `∨` goal with `right`.",
+                "one_shot": ["exact Or.inr hq"],
+            },
+            {
+                "goal": "P Q : Prop\nhq : Q\n⊢ Q",
+                "accepted": ["exact hq", "assumption"],
+                "hint": "Close the remaining goal with `exact hq`.",
+                "one_shot": [],
+            },
+        ],
+    },
+    {
+        "id": "exists-witness",
+        "title": "Existential Witness",
+        "statement": "theorem exists_even : ∃ n : Nat, n + n = 4",
+        "playground_url": "https://leanproofs.com/playground?proof=exists-witness",
+        "steps": [
+            {
+                "goal": "⊢ ∃ n : Nat, n + n = 4",
+                "accepted": ["exact ⟨2, rfl⟩", "refine ⟨2, ?_⟩", "exists 2"],
+                "hint": "Provide witness `2` with `exact ⟨2, rfl⟩` or `refine ⟨2, ?_⟩`.",
+                "one_shot": ["exact ⟨2, rfl⟩"],
+            },
+            {
+                "goal": "⊢ 2 + 2 = 4",
+                "accepted": ["rfl", "decide", "simp"],
+                "hint": "`2 + 2` reduces to `4` definitionally—use `rfl`.",
+                "one_shot": [],
+            },
+        ],
+    },
+    {
+        "id": "apply-chain",
+        "title": "Function Composition Backward",
+        "statement": "theorem comp (P Q R : Prop) (f : P → Q) (g : Q → R) (hp : P) : R",
+        "playground_url": "https://leanproofs.com/playground?proof=implication-composition",
+        "steps": [
+            {
+                "goal": "P Q R : Prop\nf : P → Q\ng : Q → R\nhp : P\n⊢ R",
+                "accepted": ["apply g", "exact g (f hp)"],
+                "hint": "Work backward from `R` using `apply g` (or close directly with `exact g (f hp)`).",
+                "one_shot": ["exact g (f hp)"],
+            },
+            {
+                "goal": "P Q R : Prop\nf : P → Q\ng : Q → R\nhp : P\n⊢ Q",
+                "accepted": ["apply f", "exact f hp"],
+                "hint": "Now apply `f` or close directly with `exact f hp`.",
+                "one_shot": ["exact f hp"],
+            },
+            {
+                "goal": "P Q R : Prop\nf : P → Q\ng : Q → R\nhp : P\n⊢ P",
+                "accepted": ["exact hp", "assumption"],
+                "hint": "Close the final goal with `exact hp`.",
+                "one_shot": [],
+            },
+        ],
+    },
+]
